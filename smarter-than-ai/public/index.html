@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="description" content="Think you're smarter than AI? Take the quiz and find out."/>
+<title>Smarter Than AI?</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#06060f;
+  --surface:#0e0e1c;
+  --card:#12121f;
+  --border:#1c1c30;
+  --green:#00e87a;
+  --green-dim:rgba(0,232,122,0.1);
+  --green-glow:rgba(0,232,122,0.25);
+  --red:#ff3b5c;
+  --red-dim:rgba(255,59,92,0.1);
+  --text:#eeeeff;
+  --muted:#5a5878;
+  --white:#ffffff;
+}
+
+html{scroll-behavior:smooth}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* BG */
+.bg-grid{
+  position:fixed;inset:0;z-index:0;
+  background-image:
+    linear-gradient(rgba(0,232,122,0.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,232,122,0.025) 1px,transparent 1px);
+  background-size:48px 48px;
+  pointer-events:none;
+}
+
+.bg-glow{
+  position:fixed;
+  width:800px;height:500px;
+  top:-150px;left:50%;
+  transform:translateX(-50%);
+  background:radial-gradient(ellipse,rgba(0,232,122,0.05) 0%,transparent 65%);
+  pointer-events:none;z-index:0;
+}
+
+/* LAYOUT */
+.screen{
+  position:relative;z-index:1;
+  min-height:100vh;
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:32px 20px;
+  gap:0;
+}
+.screen.active{display:flex}
+
+/* ===== HOME ===== */
+.eyebrow{
+  font-size:11px;font-weight:700;
+  letter-spacing:0.15em;text-transform:uppercase;
+  color:var(--green);
+  margin-bottom:28px;
+  opacity:0;animation:up 0.5s 0.05s forwards;
+}
+
+h1{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(3.2rem,12vw,7.5rem);
+  font-weight:900;
+  line-height:0.9;
+  text-align:center;
+  letter-spacing:-0.04em;
+  opacity:0;animation:up 0.5s 0.1s forwards;
+}
+
+h1 em{
+  font-style:normal;
+  color:var(--green);
+  display:block;
+  text-shadow:0 0 80px rgba(0,232,122,0.3);
+}
+
+.tagline{
+  margin-top:20px;
+  font-size:1rem;
+  color:var(--muted);
+  text-align:center;
+  letter-spacing:0.01em;
+  opacity:0;animation:up 0.5s 0.15s forwards;
+}
+
+.divider{
+  width:40px;height:2px;
+  background:var(--border);
+  margin:32px auto;
+  opacity:0;animation:up 0.5s 0.2s forwards;
+}
+
+/* CATEGORIES */
+.pick-label{
+  font-size:11px;font-weight:600;
+  letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:16px;text-align:center;
+  opacity:0;animation:up 0.5s 0.25s forwards;
+}
+
+.cats{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:10px;
+  max-width:520px;
+  margin-bottom:36px;
+  opacity:0;animation:up 0.5s 0.3s forwards;
+}
+
+.cat{
+  background:var(--card);
+  border:1.5px solid var(--border);
+  border-radius:100px;
+  padding:10px 20px;
+  cursor:pointer;
+  font-size:13px;font-weight:600;
+  color:var(--muted);
+  transition:all 0.18s;
+  display:flex;align-items:center;gap:7px;
+}
+.cat:hover{border-color:rgba(0,232,122,0.4);color:var(--text)}
+.cat.on{
+  border-color:var(--green);
+  color:var(--green);
+  background:var(--green-dim);
+}
+
+/* START */
+.go{
+  background:var(--green);
+  color:#000;
+  border:none;border-radius:14px;
+  font-family:'Syne',sans-serif;
+  font-size:1rem;font-weight:800;
+  padding:16px 44px;
+  cursor:pointer;
+  transition:all 0.18s;
+  letter-spacing:0.02em;
+  opacity:0;animation:up 0.5s 0.35s forwards;
+}
+.go:hover{transform:translateY(-2px);box-shadow:0 10px 40px var(--green-glow)}
+.go:disabled{opacity:0.35;cursor:not-allowed;transform:none;box-shadow:none}
+
+.counters{
+  display:flex;gap:40px;margin-top:36px;
+  opacity:0;animation:up 0.5s 0.4s forwards;
+}
+.ctr{text-align:center}
+.ctr-n{
+  font-family:'Syne',sans-serif;
+  font-size:1.8rem;font-weight:800;
+  color:var(--green);display:block;
+}
+.ctr-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em}
+
+/* ===== LOADING ===== */
+.loading-wrap{text-align:center}
+.loading-wrap h2{
+  font-family:'Syne',sans-serif;
+  font-size:1.5rem;font-weight:800;
+  margin-bottom:8px;
+}
+.loading-wrap p{color:var(--muted);font-size:0.9rem;margin-bottom:28px}
+.dots{display:flex;justify-content:center;gap:8px}
+.d{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--green);
+  animation:bonce 1s ease infinite;
+}
+.d:nth-child(2){animation-delay:.15s}
+.d:nth-child(3){animation-delay:.3s}
+
+/* ===== QUIZ ===== */
+.qwrap{width:100%;max-width:640px}
+
+.qbar{
+  display:flex;align-items:center;gap:16px;
+  margin-bottom:20px;
+}
+
+.timer{
+  position:relative;width:48px;height:48px;flex-shrink:0;
+}
+.timer svg{transform:rotate(-90deg)}
+.t-bg{fill:none;stroke:var(--border);stroke-width:4}
+.t-fg{
+  fill:none;stroke:var(--green);stroke-width:4;
+  stroke-linecap:round;
+  stroke-dasharray:125.6;
+  stroke-dashoffset:0;
+  transition:stroke-dashoffset 1s linear, stroke 0.3s;
+}
+.t-num{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:800;
+  color:var(--green);
+}
+
+.prog{flex:1}
+.prog-top{
+  display:flex;justify-content:space-between;
+  font-size:11px;color:var(--muted);
+  margin-bottom:6px;
+  text-transform:uppercase;letter-spacing:0.08em;
+}
+.prog-bar{height:4px;background:var(--border);border-radius:4px;overflow:hidden}
+.prog-fill{
+  height:100%;
+  background:var(--green);
+  border-radius:4px;
+  transition:width 0.3s ease;
+}
+
+.pts{
+  font-family:'Syne',sans-serif;
+  font-size:0.95rem;font-weight:800;
+  color:var(--green);
+  white-space:nowrap;
+}
+
+/* QUESTION CARD */
+.qcard{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:32px;
+}
+
+.qtag{
+  display:inline-block;
+  font-size:10px;font-weight:700;
+  letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--green);
+  border:1px solid rgba(0,232,122,0.25);
+  border-radius:100px;
+  padding:3px 12px;
+  margin-bottom:16px;
+}
+
+.qtext{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(1rem,3vw,1.3rem);
+  font-weight:700;
+  line-height:1.45;
+  color:var(--white);
+  margin-bottom:24px;
+}
+
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.opts{grid-template-columns:1fr}}
+
+.opt{
+  background:var(--surface);
+  border:1.5px solid var(--border);
+  border-radius:12px;
+  padding:14px 16px;
+  cursor:pointer;
+  font-size:0.9rem;font-weight:500;
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  text-align:left;
+  transition:all 0.15s;
+  display:flex;align-items:flex-start;gap:10px;
+  line-height:1.4;
+}
+.opt:hover:not(:disabled){
+  border-color:rgba(0,232,122,0.4);
+  background:var(--green-dim);
+}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--green)!important;background:var(--green-dim)!important;color:var(--green)}
+.opt.wrong{border-color:var(--red)!important;background:var(--red-dim)!important;color:var(--red)}
+
+.opt-l{
+  width:22px;height:22px;min-width:22px;
+  background:var(--border);border-radius:6px;
+  font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--muted);
+  margin-top:1px;
+}
+.opt.right .opt-l{background:var(--green);color:#000}
+.opt.wrong .opt-l{background:var(--red);color:#fff}
+
+.result-row{
+  margin-top:16px;
+  padding:14px 18px;
+  border-radius:12px;
+  font-size:0.88rem;
+  font-weight:500;
+  line-height:1.5;
+  display:none;
+}
+.result-row.show{display:block}
+.result-row.ok{background:var(--green-dim);border:1px solid rgba(0,232,122,0.2);color:#a0ffcc}
+.result-row.no{background:var(--red-dim);border:1px solid rgba(255,59,92,0.2);color:#ffb3bf}
+
+.nxt{
+  width:100%;margin-top:14px;
+  background:var(--green);color:#000;
+  border:none;border-radius:12px;
+  font-family:'Syne',sans-serif;font-size:0.95rem;font-weight:800;
+  padding:13px;cursor:pointer;
+  transition:all 0.15s;
+  display:none;
+}
+.nxt.show{display:block}
+.nxt:hover{opacity:0.85}
+
+/* ===== RESULTS ===== */
+.rcard{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:44px 36px;
+  max-width:520px;width:100%;
+  text-align:center;
+}
+
+.r-icon{font-size:3.5rem;display:block;margin-bottom:16px;animation:pop 0.4s ease}
+.r-title{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(1.8rem,6vw,2.8rem);
+  font-weight:900;line-height:1;
+  margin-bottom:6px;
+}
+.r-title.w{color:var(--green)}
+.r-title.l{color:var(--red)}
+
+.r-score{
+  font-family:'Syne',sans-serif;
+  font-size:5.5rem;font-weight:900;
+  line-height:1;
+  margin:16px 0 4px;
+  color:var(--green);
+}
+.r-sub{color:var(--muted);font-size:0.95rem;margin-bottom:28px}
+
+.r-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:10px;margin-bottom:28px;
+}
+.r-cell{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;padding:14px 6px;
+}
+.r-cell-n{
+  font-family:'Syne',sans-serif;
+  font-size:1.7rem;font-weight:800;
+  display:block;margin-bottom:2px;
+}
+.r-cell-n.g{color:var(--green)}
+.r-cell-n.r{color:var(--red)}
+.r-cell-n.b{color:#60a5fa}
+.r-cell-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em}
+
+.share{
+  width:100%;
+  background:var(--green);color:#000;
+  border:none;border-radius:12px;
+  font-family:'Syne',sans-serif;font-size:0.95rem;font-weight:800;
+  padding:15px;cursor:pointer;
+  transition:all 0.15s;margin-bottom:10px;
+}
+.share:hover{opacity:0.85;transform:translateY(-1px)}
+
+.again{
+  width:100%;
+  background:transparent;
+  border:1.5px solid var(--border);
+  color:var(--muted);
+  border-radius:12px;
+  font-family:'Syne',sans-serif;font-size:0.95rem;font-weight:700;
+  padding:13px;cursor:pointer;
+  transition:all 0.15s;
+}
+.again:hover{border-color:var(--green);color:var(--green)}
+
+/* ANIMATIONS */
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bonce{0%,80%,100%{transform:scale(0.5);opacity:0.3}40%{transform:scale(1);opacity:1}}
+@keyframes pop{from{transform:scale(0.7);opacity:0}to{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<!-- HOME -->
+<div class="screen active" id="s-home">
+  <div class="eyebrow">The Ultimate Challenge</div>
+  <h1>Smarter<br/>Than <em>AI?</em></h1>
+  <p class="tagline">10 questions. 15 seconds each. Prove it.</p>
+  <div class="divider"></div>
+
+  <p class="pick-label">Pick a category</p>
+  <div class="cats">
+    <button class="cat on" data-c="General Knowledge" onclick="pick(this)">🌍 General</button>
+    <button class="cat" data-c="Gaming" onclick="pick(this)">🎮 Gaming</button>
+    <button class="cat" data-c="Science" onclick="pick(this)">🔬 Science</button>
+    <button class="cat" data-c="History" onclick="pick(this)">📜 History</button>
+    <button class="cat" data-c="Pop Culture" onclick="pick(this)">🎬 Pop Culture</button>
+    <button class="cat" data-c="Sports" onclick="pick(this)">⚽ Sports</button>
+    <button class="cat" data-c="Technology" onclick="pick(this)">💻 Tech</button>
+    <button class="cat" data-c="Music" onclick="pick(this)">🎵 Music</button>
+  </div>
+
+  <button class="go" id="goBtn" onclick="start()">Start Quiz →</button>
+
+  <div class="counters">
+    <div class="ctr"><span class="ctr-n" id="playCount">24,391</span><span class="ctr-l">Played</span></div>
+    <div class="ctr"><span class="ctr-n">34%</span><span class="ctr-l">Beat AI</span></div>
+    <div class="ctr"><span class="ctr-n">10</span><span class="ctr-l">Questions</span></div>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="screen" id="s-load">
+  <div class="loading-wrap">
+    <h2>Preparing your quiz</h2>
+    <p>Generating 10 questions for <span id="loadCat">General Knowledge</span></p>
+    <div class="dots">
+      <div class="d"></div><div class="d"></div><div class="d"></div>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="screen" id="s-quiz">
+  <div class="qwrap">
+    <div class="qbar">
+      <div class="timer">
+        <svg width="48" height="48" viewBox="0 0 48 48">
+          <circle class="t-bg" cx="24" cy="24" r="20"/>
+          <circle class="t-fg" id="tCircle" cx="24" cy="24" r="20"/>
+        </svg>
+        <div class="t-num" id="tNum">15</div>
+      </div>
+      <div class="prog">
+        <div class="prog-top">
+          <span id="qLabel">Question 1 of 10</span>
+          <span id="qPct">0%</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="qFill" style="width:0%"></div></div>
+      </div>
+      <div class="pts">⚡ <span id="pts">0</span>/10</div>
+    </div>
+
+    <div class="qcard">
+      <span class="qtag" id="qTag">General</span>
+      <div class="qtext" id="qText"></div>
+      <div class="opts" id="opts"></div>
+      <div class="result-row" id="fb"></div>
+      <button class="nxt" id="nxtBtn" onclick="next()">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="s-result">
+  <div class="rcard">
+    <span class="r-icon" id="rIcon">🏆</span>
+    <div class="r-title" id="rTitle">YOU WIN</div>
+    <div class="r-score" id="rScore">8/10</div>
+    <div class="r-sub" id="rSub">Better than 82% of players</div>
+    <div class="r-grid">
+      <div class="r-cell"><span class="r-cell-n g" id="rRight">8</span><span class="r-cell-l">Correct</span></div>
+      <div class="r-cell"><span class="r-cell-n r" id="rWrong">2</span><span class="r-cell-l">Wrong</span></div>
+      <div class="r-cell"><span class="r-cell-n b" id="rAvg">9s</span><span class="r-cell-l">Avg Time</span></div>
+    </div>
+    <button class="share" onclick="doShare()">Share Score</button>
+    <button class="again" onclick="goHome()">Play Again</button>
+  </div>
+</div>
+
+<script>
+let qs=[], qi=0, sc=0, cat='General Knowledge', timer=null, tLeft=15, times=[], tStart=0, done=false;
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+
+function pick(btn){
+  document.querySelectorAll('.cat').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  cat=btn.dataset.c;
+}
+
+async function start(){
+  document.getElementById('goBtn').disabled=true;
+  document.getElementById('loadCat').textContent=cat;
+  show('s-load');
+
+  try{
+    const r=await fetch('/api/quiz',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({category:cat})
+    });
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||'Failed');
+    qs=d.questions;
+    qi=0;sc=0;times=[];
+    show('s-quiz');
+    render();
+  }catch(e){
+    alert('Something went wrong. Please try again.');
+    show('s-home');
+    document.getElementById('goBtn').disabled=false;
+  }
+}
+
+function render(){
+  done=false;
+  const q=qs[qi];
+  const L=['A','B','C','D'];
+
+  document.getElementById('qTag').textContent=cat;
+  document.getElementById('qText').textContent=q.question;
+  document.getElementById('pts').textContent=sc;
+  document.getElementById('qLabel').textContent=`Question ${qi+1} of 10`;
+  const p=(qi/10)*100;
+  document.getElementById('qPct').textContent=Math.round(p)+'%';
+  document.getElementById('qFill').style.width=p+'%';
+
+  const opts=document.getElementById('opts');
+  opts.innerHTML='';
+  q.options.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='opt';
+    b.innerHTML=`<span class="opt-l">${L[i]}</span>${o}`;
+    b.onclick=()=>answer(i,b);
+    opts.appendChild(b);
+  });
+
+  document.getElementById('fb').className='result-row';
+  document.getElementById('nxtBtn').className='nxt';
+  tick();
+  tStart=Date.now();
+}
+
+function tick(){
+  clearInterval(timer);
+  tLeft=15;
+  updTimer();
+  timer=setInterval(()=>{
+    tLeft--;
+    updTimer();
+    if(tLeft<=0){clearInterval(timer);if(!done)timeout();}
+  },1000);
+}
+
+function updTimer(){
+  document.getElementById('tNum').textContent=tLeft;
+  const c=document.getElementById('tCircle');
+  const offset=125.6*(1-tLeft/15);
+  c.style.strokeDashoffset=offset;
+  const urgent=tLeft<=5;
+  c.style.stroke=urgent?'#ff3b5c':'var(--green)';
+  document.getElementById('tNum').style.color=urgent?'#ff3b5c':'var(--green)';
+}
+
+function timeout(){
+  done=true;
+  times.push(15);
+  const q=qs[qi];
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  document.querySelectorAll('.opt')[q.correct].classList.add('right');
+  const fb=document.getElementById('fb');
+  fb.className='result-row no show';
+  fb.textContent=`Time's up. The answer was: ${q.options[q.correct]}. ${q.fact}`;
+  document.getElementById('nxtBtn').className='nxt show';
+}
+
+function answer(i,btn){
+  if(done)return;
+  done=true;
+  clearInterval(timer);
+  times.push(Math.round((Date.now()-tStart)/1000));
+  const q=qs[qi];
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  const fb=document.getElementById('fb');
+  if(i===q.correct){
+    sc++;
+    btn.classList.add('right');
+    fb.className='result-row ok show';
+    fb.textContent=`Correct. ${q.fact}`;
+  } else {
+    btn.classList.add('wrong');
+    document.querySelectorAll('.opt')[q.correct].classList.add('right');
+    fb.className='result-row no show';
+    fb.textContent=`Wrong. The answer was: ${q.options[q.correct]}. ${q.fact}`;
+  }
+  document.getElementById('pts').textContent=sc;
+  document.getElementById('nxtBtn').className='nxt show';
+}
+
+function next(){
+  qi++;
+  if(qi>=10) results();
+  else render();
+}
+
+function results(){
+  clearInterval(timer);
+  const avg=Math.round(times.reduce((a,b)=>a+b,0)/times.length);
+  const pct=Math.min(98,Math.round(40+sc*6));
+
+  const v=[
+    {min:0,icon:'😬',title:'AI Wins',cls:'l',sub:'Not your best day. Try again?'},
+    {min:4,icon:'😤',title:'So Close',cls:'l',sub:'AI edged you out. Rematch?'},
+    {min:6,icon:'⚔️',title:'Tied With AI',cls:'w',sub:'You think like a machine.'},
+    {min:7,icon:'🏆',title:'You Win',cls:'w',sub:`Better than ${pct}% of players today`},
+    {min:10,icon:'🤯',title:'Perfect Score',cls:'w',sub:'Unbeatable. Share this.'},
+  ];
+
+  let pick=v[0];
+  v.forEach(x=>{if(sc>=x.min)pick=x;});
+  if(sc===10)pick=v[4];
+
+  document.getElementById('rIcon').textContent=pick.icon;
+  document.getElementById('rTitle').textContent=pick.title;
+  document.getElementById('rTitle').className='r-title '+pick.cls;
+  document.getElementById('rScore').textContent=`${sc}/10`;
+  document.getElementById('rSub').textContent=pick.sub;
+  document.getElementById('rRight').textContent=sc;
+  document.getElementById('rWrong').textContent=10-sc;
+  document.getElementById('rAvg').textContent=avg+'s';
+
+  const el=document.getElementById('playCount');
+  el.textContent=(parseInt(el.textContent.replace(/,/g,''))+1).toLocaleString();
+
+  show('s-result');
+}
+
+function doShare(){
+  const score=document.getElementById('rScore').textContent;
+  const title=document.getElementById('rTitle').textContent;
+  const text=`I scored ${score} on "Smarter Than AI?" — ${title}\n\nCan you beat me? ${window.location.href}`;
+  if(navigator.share){navigator.share({text});}
+  else{navigator.clipboard.writeText(text);alert('Copied! Paste it anywhere.');}
+}
+
+function goHome(){
+  qs=[];qi=0;sc=0;
+  document.getElementById('goBtn').disabled=false;
+  show('s-home');
+}
+</script>
+</body>
+</html>
